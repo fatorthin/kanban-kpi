@@ -225,9 +225,7 @@
     </div>
 
     {{-- ================================================================ Task Slide-over --}}
-    <div wire:key="task-slide-over-wrapper">
-        @livewire('kanban.task-slide-over')
-    </div>
+    @livewire('kanban.task-slide-over', [], key('task-slide-over-singleton'))
 
     {{-- ================================================================ Create Task Modal --}}
     @if ($showForm)

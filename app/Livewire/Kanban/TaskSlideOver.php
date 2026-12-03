@@ -6,14 +6,19 @@ use App\Models\Task;
 use App\Models\TaskMessage;
 use App\Models\MessageReadStatus;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Str;
 use Livewire\Component;
+use Livewire\WithFileUploads;
 
 class TaskSlideOver extends Component
 {
+    use WithFileUploads;
+
     public ?int $taskId   = null;
     public ?Task $task    = null;
     public bool $isOpen   = false;
     public string $newMessage = '';
+    public $voiceNote = null;
     public string $newDeadline = '';
     public bool $isEditingDeadline = false;
 
@@ -22,8 +27,10 @@ class TaskSlideOver extends Component
     public function open(int $taskId): void
     {
         $this->taskId = $taskId;
-        $this->task   = Task::with(['pic', 'originalPic', 'manager', 'client', 'taskReference', 'messages.user'])->findOrFail($taskId);
+        $this->task   = $this->loadTask($taskId);
         $this->isOpen = true;
+        $this->voiceNote = null;
+        $this->resetValidation();
         $this->markAllRead();
         $this->dispatch('taskMessagesRead');
     }
@@ -33,6 +40,8 @@ class TaskSlideOver extends Component
         $this->isOpen = false;
         $this->task   = null;
         $this->taskId = null;
+        $this->voiceNote = null;
+        $this->resetValidation();
     }
 
     public function editDeadline(): void
@@ -82,22 +91,87 @@ class TaskSlideOver extends Component
             'message' => $this->newMessage,
         ]);
 
+        $this->finalizeMessage($task, $msg, mb_substr($msg->message, 0, 120), 'Message sent.');
+    }
+
+    public function sendVoiceNote(int $duration = 0): void
+    {
+        if (! $this->taskId) {
+            return;
+        }
+
+        $this->validate([
+            'voiceNote' => 'required|file|max:2048|mimetypes:audio/webm,video/webm,audio/ogg,audio/opus,audio/mp4,audio/x-m4a,video/mp4,audio/wav,audio/x-wav,audio/aac,audio/mpeg',
+        ]);
+
+        $user = Auth::user();
+        $task = Task::findOrFail($this->taskId);
+
+        $rawMime = $this->voiceNote->getMimeType() ?: 'audio/webm';
+        $mime = match ($rawMime) {
+            'video/webm' => 'audio/webm',
+            'video/mp4'  => 'audio/mp4',
+            default      => $rawMime,
+        };
+
+        $extension = $this->resolveAudioExtension($mime, $this->voiceNote->getClientOriginalExtension());
+        $directory = 'task-voices/' . now()->format('Y/m');
+        $filename  = Str::uuid()->toString() . '.' . $extension;
+        $path      = $this->voiceNote->storeAs($directory, $filename, 'public');
+
+        $caption = trim($this->newMessage);
+
+        $msg = TaskMessage::create([
+            'task_id'             => $this->taskId,
+            'user_id'             => $user->id,
+            'message'             => $caption !== '' ? $caption : null,
+            'attachment_path'     => $path,
+            'attachment_type'     => 'voice',
+            'attachment_mime'     => $mime,
+            'attachment_duration' => max(1, min(180, $duration)),
+        ]);
+
+        $this->voiceNote = null;
+        $this->finalizeMessage($task, $msg, '[Voice Note ' . $msg->formattedDuration() . ']', 'Voice note sent.');
+    }
+
+    private function finalizeMessage(Task $task, TaskMessage $msg, string $preview, string $toastMessage): void
+    {
         activity()
             ->useLog('task_activity')
-            ->causedBy($user)
+            ->causedBy(Auth::user())
             ->performedOn($task)
             ->withProperties([
-                'task_id' => $task->id,
-                'message_id' => $msg->id,
-                'message_preview' => mb_substr($msg->message, 0, 120),
+                'task_id'         => $task->id,
+                'message_id'      => $msg->id,
+                'message_preview' => $preview,
             ])
             ->log('Pesan baru pada tugas: "' . $task->title . '"');
 
         $this->newMessage = '';
-        $this->task       = Task::with(['messages.user'])->findOrFail($this->taskId);
+        $this->task       = $this->loadTask($this->taskId);
         $this->markAllRead();
-        $this->dispatch('notify', type: 'success', message: 'Message sent.');
+        $this->dispatch('notify', type: 'success', message: $toastMessage);
         $this->dispatch('taskMessagesRead');
+    }
+
+    private function loadTask(int $taskId): Task
+    {
+        return Task::with(['pic', 'originalPic', 'manager', 'client', 'taskReference', 'messages.user'])
+            ->findOrFail($taskId);
+    }
+
+    private function resolveAudioExtension(string $mime, ?string $clientExt): string
+    {
+        return match ($mime) {
+            'audio/webm'                    => 'webm',
+            'audio/ogg', 'audio/opus'       => 'ogg',
+            'audio/mp4', 'audio/x-m4a'      => 'm4a',
+            'audio/wav', 'audio/x-wav'      => 'wav',
+            'audio/aac'                     => 'aac',
+            'audio/mpeg'                    => 'mp3',
+            default                         => $clientExt ?: 'webm',
+        };
     }
 
     private function markAllRead(): void

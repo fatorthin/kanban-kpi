@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\TaskMessageController;
 use App\Livewire\Auth\Login;
 use App\Livewire\Dashboard;
 use App\Livewire\Kanban\Board;
@@ -35,6 +36,7 @@ Route::post('/logout', function () {
 Route::middleware('auth')->group(function () {
     Route::get('/', Dashboard::class)->name('dashboard');
     Route::get('/kanban', Board::class)->name('kanban');
+    Route::get('/task-messages/{taskMessage}/voice', [TaskMessageController::class, 'voice'])->name('task-messages.voice');
     Route::get('/recurring-tasks', RecurringTasksIndex::class)->name('recurring-tasks');
 
     // Management (manager + director only)
