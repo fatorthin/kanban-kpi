@@ -175,91 +175,108 @@
             };
         }
     </script>
+
     @if($isOpen && $task)
+    @php
+        $badgeMap = [
+            'New'         => ['badge-new', 'Baru'],
+            'In_Progress' => ['badge-progress', 'Dikerjakan'],
+            'Review'      => ['badge-review', 'Review'],
+            'Revision'    => ['badge-revision', 'Revisi'],
+            'Completed'   => ['badge-completed', 'Selesai'],
+        ];
+        [$badgeClass, $statusLabel] = $badgeMap[$task->status] ?? ['badge-review', str_replace('_', ' ', $task->status)];
+    @endphp
     <div class="slideover-backdrop"></div>
     <div class="slideover-panel" id="slideover-task-{{ $task->id }}">
         <div class="slideover-header">
             <div style="flex:1;min-width:0;">
-                <h2 style="font-size:16px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                <h2 style="font-size:16px;font-weight:500;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--color-text);">
                     {{ $task->title }}
                 </h2>
-                @php $badgeMap=['New'=>'badge-new','In_Progress'=>'badge-progress','Review'=>'badge-review','Revision'=>'badge-revision','Completed'=>'badge-completed']; @endphp
-                <span class="badge {{ $badgeMap[$task->status] ?? '' }}" style="margin-top:4px;">
-                    {{ str_replace('_', ' ', $task->status) }}
+                <span class="badge {{ $badgeClass }}" style="margin-top:6px;">
+                    {{ $statusLabel }}
                 </span>
             </div>
-            <button class="btn btn-ghost btn-sm" wire:click="close">✕</button>
+            <button type="button" class="btn btn-ghost btn-sm" wire:click="close" aria-label="Tutup panel">
+                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                </svg>
+            </button>
         </div>
 
         <div class="slideover-body">
             {{-- Meta Info --}}
-            <div class="responsive-grid grid-cols-2" style="gap:16px;margin-bottom:24px;">
+            <div class="responsive-grid grid-cols-2" style="gap:16px;margin-bottom:24px;padding-bottom:20px;border-bottom:1px solid var(--color-border);">
                 <div>
-                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--color-neutral);letter-spacing:0.06em;margin-bottom:4px;">Client</div>
+                    <div style="font-size:12px;color:var(--color-neutral);margin-bottom:4px;">Klien</div>
                     <div style="font-size:14px;font-weight:500;">{{ $task->client?->name ?? 'Internal' }}</div>
                 </div>
                 <div>
-                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--color-neutral);letter-spacing:0.06em;margin-bottom:4px;">Type</div>
-                    <div style="font-size:14px;font-weight:500;">{{ $task->task_type }}</div>
+                    <div style="font-size:12px;color:var(--color-neutral);margin-bottom:4px;">Tipe</div>
+                    <div style="font-size:14px;font-weight:500;">{{ $task->task_type === 'Client' ? 'Klien' : 'Internal' }}</div>
                 </div>
                 <div>
-                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--color-neutral);letter-spacing:0.06em;margin-bottom:4px;">PIC</div>
+                    <div style="font-size:12px;color:var(--color-neutral);margin-bottom:4px;">PIC</div>
                     <div style="font-size:14px;font-weight:500;">{{ $task->pic?->name ?? '—' }}</div>
                     @if($task->is_takeover && $task->originalPic)
-                    <div style="font-size:11px;color:var(--color-error);margin-top:2px;">
-                        Originally: {{ $task->originalPic->name }}
+                    <div style="font-size:12px;color:var(--color-error);margin-top:2px;">
+                        PIC awal: {{ $task->originalPic->name }}
                     </div>
                     @endif
                 </div>
                 <div>
-                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--color-neutral);letter-spacing:0.06em;margin-bottom:4px;">Manager</div>
+                    <div style="font-size:12px;color:var(--color-neutral);margin-bottom:4px;">Manajer</div>
                     <div style="font-size:14px;font-weight:500;">{{ $task->manager?->name ?? '—' }}</div>
                 </div>
                 <div>
                     <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:4px;">
-                        <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--color-neutral);letter-spacing:0.06em;">Deadline</div>
+                        <div style="font-size:12px;color:var(--color-neutral);">Tenggat waktu</div>
                         @if(auth()->user()->isDirector() && !$isEditingDeadline)
-                            <button class="btn btn-ghost btn-sm" style="padding:2px 4px;font-size:10px;height:auto;" wire:click="editDeadline">Edit</button>
+                            <button type="button" class="btn btn-ghost btn-sm" style="height:22px;padding:0 6px;font-size:12px;color:var(--color-primary);" wire:click="editDeadline">Ubah</button>
                         @endif
                     </div>
 
                     @if($isEditingDeadline)
                         <div style="display:flex;flex-direction:column;gap:8px;">
-                            <input type="datetime-local" class="form-input" style="font-size:13px;padding:4px 8px;height:auto;" wire:model="newDeadline">
-                            <div style="display:flex;gap:4px;">
-                                <button class="btn btn-primary btn-sm" style="flex:1;padding:4px;font-size:11px;" wire:click="saveDeadline">Save</button>
-                                <button class="btn btn-secondary btn-sm" style="flex:1;padding:4px;font-size:11px;" wire:click="cancelEditDeadline">Cancel</button>
+                            <input type="datetime-local" class="form-input" style="font-size:13px;padding:4px 8px;min-height:32px;" wire:model="newDeadline">
+                            <div style="display:flex;gap:6px;">
+                                <button type="button" class="btn btn-primary btn-sm" style="flex:1;" wire:click="saveDeadline">Simpan</button>
+                                <button type="button" class="btn btn-secondary btn-sm" style="flex:1;" wire:click="cancelEditDeadline">Batal</button>
                             </div>
-                            @error('newDeadline') <span class="form-error" style="font-size:10px;">{{ $message }}</span> @enderror
+                            @error('newDeadline') <span class="form-error">{{ $message }}</span> @enderror
                         </div>
                     @else
-                        <div style="font-size:14px;font-weight:500;{{ $task->deadline->isPast() && $task->status !== 'Completed' ? 'color:var(--color-error);' : '' }}">
+                        <div class="tabular-nums" style="font-size:14px;font-weight:500;{{ $task->deadline->isPast() && $task->status !== 'Completed' ? 'color:var(--color-error);' : '' }}">
                             {{ $task->deadline->format('d M Y, H:i') }}
                         </div>
                     @endif
                 </div>
                 <div>
-                    <div style="font-size:11px;font-weight:600;text-transform:uppercase;color:var(--color-neutral);letter-spacing:0.06em;margin-bottom:4px;">Points</div>
-                    <div style="font-size:14px;font-weight:500;">
-                        {{ $task->difficulty_points }} pts
+                    <div style="font-size:12px;color:var(--color-neutral);margin-bottom:4px;">Poin beban</div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;">
+                        <span class="ledger-tag">{{ $task->difficulty_points }} pts</span>
                         @if($task->is_takeover)
-                            <span style="font-size:11px;color:var(--color-success);">(+20% bonus)</span>
+                            <span style="font-size:12px;color:var(--color-success);font-weight:500;">+20% bonus</span>
                         @endif
                     </div>
                 </div>
             </div>
 
             @if($task->revision_count > 0)
-            <div style="background:color-mix(in srgb,var(--color-error) 8%,transparent);border:1px solid color-mix(in srgb,var(--color-error) 20%,transparent);border-radius:var(--radius-lg);padding:10px 14px;margin-bottom:20px;font-size:13px;color:var(--color-error);">
-                ⚠ Revised {{ $task->revision_count }}x — Quality penalty: -{{ $task->revision_count * 15 }} points
+            <div class="alert alert-error" style="margin-bottom:20px;">
+                <svg style="width:16px;height:16px;flex-shrink:0;" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z" />
+                </svg>
+                <span class="tabular-nums">Direvisi {{ $task->revision_count }}x — Penalti kualitas: -{{ $task->revision_count * 15 }} poin</span>
             </div>
             @endif
 
             {{-- SOP / Description --}}
             @if($task->description)
             <div style="margin-bottom:24px;">
-                <h4 style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--color-neutral);margin-bottom:8px;">SOP / Description</h4>
-                <div style="font-size:14px;line-height:1.7;color:var(--color-text);background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-lg);padding:14px;">
+                <h4 style="font-size:13px;font-weight:500;color:var(--color-text-secondary);margin-bottom:8px;">SOP / Deskripsi</h4>
+                <div style="font-size:14px;line-height:1.65;color:var(--color-text);background:var(--color-bg);border:1px solid var(--color-border);border-radius:var(--radius-md);padding:12px 14px;">
                     {!! nl2br(e($task->description)) !!}
                 </div>
             </div>
@@ -267,9 +284,10 @@
 
             {{-- Chat --}}
             <div>
-                <h4 style="font-size:13px;font-weight:600;text-transform:uppercase;letter-spacing:0.06em;color:var(--color-neutral);margin-bottom:12px;">
-                    Chat ({{ $task->messages->count() }})
-                </h4>
+                <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+                    <h4 style="font-size:13px;font-weight:500;color:var(--color-text-secondary);">Diskusi</h4>
+                    <span class="ledger-tag">{{ $task->messages->count() }} pesan</span>
+                </div>
                 <div class="chat-messages" id="chat-messages-{{ $task->id }}">
                     @forelse($task->messages as $msg)
                     @php $isOwn = $msg->user_id === auth()->id(); @endphp
@@ -282,14 +300,14 @@
                             <div class="chat-text">
                                 @if($msg->isVoiceNote())
                                     <div style="display:flex;flex-direction:column;gap:6px;">
-                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:11px;font-weight:600;color:var(--color-text-secondary);">
-                                            <span style="display:inline-flex;align-items:center;gap:4px;">
-                                                <svg style="width:13px;height:13px;color:var(--color-primary);" fill="none" viewBox="0 0 24 24" stroke-width="2" stroke="currentColor">
+                                        <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:12px;font-weight:500;color:var(--color-text-secondary);">
+                                            <span style="display:inline-flex;align-items:center;gap:6px;">
+                                                <svg style="width:14px;height:14px;color:var(--color-primary);" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                                                     <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
                                                 </svg>
-                                                Voice Note
+                                                <span>Voice Note</span>
                                             </span>
-                                            <span style="font-variant-numeric:tabular-nums;">{{ $msg->formattedDuration() }}</span>
+                                            <span class="mono">{{ $msg->formattedDuration() }}</span>
                                         </div>
                                         <audio controls preload="metadata" src="{{ route('task-messages.voice', $msg) }}"
                                                style="width:100%;min-width:200px;max-width:250px;height:36px;display:block;"></audio>
@@ -301,13 +319,13 @@
                                     {{ $msg->message }}
                                 @endif
                             </div>
-                            <div style="font-size:11px;color:var(--color-neutral);margin-top:3px;{{ $isOwn ? 'text-align:right;' : '' }}">
+                            <div class="tabular-nums" style="font-size:11px;color:var(--color-neutral);margin-top:4px;{{ $isOwn ? 'text-align:right;' : '' }}">
                                 {{ $msg->created_at->format('H:i') }}
                             </div>
                         </div>
                     </div>
                     @empty
-                    <div style="text-align:center;font-size:13px;color:var(--color-neutral);padding:16px 0;">No messages yet.</div>
+                    <div style="text-align:center;font-size:13px;color:var(--color-neutral);padding:20px 0;">Belum ada pesan</div>
                     @endforelse
                 </div>
             </div>
@@ -318,37 +336,37 @@
             <div x-show="!recording && !uploading">
                 <div class="chat-input-row" style="display:flex;align-items:center;gap:8px;">
                     <input type="text" class="form-input" wire:model="newMessage"
-                           placeholder="Type a message..." id="chat-input-{{ $task->id }}"
+                           placeholder="Tulis pesan" id="chat-input-{{ $task->id }}"
                            wire:keydown.enter.prevent="sendMessage"
                            style="flex:1;min-width:0;height:38px;padding:8px 12px;">
                     <button type="button" class="btn btn-secondary btn-md chat-voice-btn" @click="startRecording()"
-                            id="btn-record-voice" title="Rekam Voice Note (maks. 3 menit)"
+                            id="btn-record-voice" title="Rekam pesan suara (maks. 3 menit)" aria-label="Rekam pesan suara"
                             style="width:38px;height:38px;padding:0;flex-shrink:0;">
-                        <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                        <svg style="width:16px;height:16px;" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
                             <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
                         </svg>
                     </button>
-                    <button type="button" class="btn btn-primary btn-md" wire:click="sendMessage" id="btn-send-msg" style="flex-shrink:0;">Send</button>
+                    <button type="button" class="btn btn-primary btn-md" wire:click="sendMessage" id="btn-send-msg" style="flex-shrink:0;">Kirim</button>
                 </div>
             </div>
 
             <div x-show="recording" x-cloak style="display:none;">
-                <div class="chat-recording-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;min-height:38px;border:1px solid color-mix(in srgb,var(--color-error) 35%,transparent);background:color-mix(in srgb,var(--color-error) 6%,transparent);border-radius:var(--radius-md);">
+                <div class="chat-recording-bar" style="display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 10px;min-height:38px;border:1px solid color-mix(in srgb,var(--color-error) 35%,transparent);background:color-mix(in srgb,var(--color-error) 6%,transparent);border-radius:var(--radius-md);">
                     <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                        <span class="animate-pulse" style="width:10px;height:10px;border-radius:9999px;background:var(--color-error);flex-shrink:0;"></span>
-                        <span style="font-size:13px;font-weight:600;color:var(--color-error);font-variant-numeric:tabular-nums;"
-                              x-text="`Recording ${formatTime(seconds)} / ${formatTime(maxSeconds)}`"></span>
+                        <span class="animate-pulse" style="width:8px;height:8px;border-radius:9999px;background:var(--color-error);flex-shrink:0;"></span>
+                        <span class="mono" style="font-size:13px;font-weight:500;color:var(--color-error);"
+                              x-text="`Merekam ${formatTime(seconds)} / ${formatTime(maxSeconds)}`"></span>
                     </div>
                     <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
                         <button type="button" class="btn btn-secondary btn-sm" @click="cancelRecording()" id="btn-cancel-voice">Batal</button>
-                        <button type="button" class="btn btn-primary btn-sm" @click="stopAndSend()" id="btn-send-voice">Kirim Suara</button>
+                        <button type="button" class="btn btn-primary btn-sm" @click="stopAndSend()" id="btn-send-voice">Kirim suara</button>
                     </div>
                 </div>
             </div>
 
             <div x-show="uploading" x-cloak style="display:none;">
                 <div class="chat-uploading-bar" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;min-height:38px;border:1px solid var(--color-border);background:var(--color-bg);border-radius:var(--radius-md);font-size:13px;color:var(--color-text-secondary);">
-                    <span>Mengunggah voice note...</span>
+                    <span>Mengunggah pesan suara...</span>
                 </div>
             </div>
 

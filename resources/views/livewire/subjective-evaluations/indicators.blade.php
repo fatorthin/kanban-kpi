@@ -1,64 +1,62 @@
 <div>
     {{-- Header --}}
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px;">
+    <div class="page-header">
         <div style="display:flex;align-items:center;gap:12px;">
-            <a href="{{ route('subjective-evaluations.index') }}" wire:navigate class="btn btn-secondary btn-sm" style="height:36px;width:36px;padding:0;display:inline-flex;align-items:center;justify-content:center;">
-                &larr;
+            <a href="{{ route('subjective-evaluations.index') }}" wire:navigate class="btn btn-secondary btn-sm" style="width:34px;height:34px;padding:0;" aria-label="Kembali">
+                <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 19.5 3 12m0 0 7.5-7.5M3 12h18" />
+                </svg>
             </a>
             <div>
-                <h1 class="page-title" style="font-size:20px;font-weight:700;">Master Indikator Penilaian Subjektif</h1>
-                <p class="text-secondary text-sm" style="color:var(--color-text-secondary);margin-top:2px;">
-                    Kelola kategori, kriteria, dan item indikator penilaian kinerja dasar (RAFA).
+                <h1 class="page-title">Master indikator penilaian</h1>
+                <p class="text-secondary text-sm mt-1">
+                    Kelola kategori, kriteria, dan indikator penilaian kompetensi dasar (RAFA)
                 </p>
             </div>
         </div>
     </div>
 
     @if (session()->has('success'))
-        <div class="card" style="background:color-mix(in srgb, var(--color-success) 10%, transparent);border-color:var(--color-success);padding:14px 20px;margin-bottom:20px;color:var(--color-success);font-weight:500;">
-            ✓ {{ session('success') }}
-        </div>
+        <div class="alert alert-success"><span>{{ session('success') }}</span></div>
     @endif
 
     <div style="display:flex;flex-direction:column;gap:20px;">
         @foreach($categories as $category)
             <div class="card" style="overflow:hidden;">
                 <div class="card-header" style="background:var(--color-bg);">
-                    <h2 style="font-size:15px;font-weight:700;color:var(--color-text);">
-                        {{ $category->code }}. {{ $category->name }}
-                    </h2>
+                    <h3>{{ $category->code }}. {{ $category->name }}</h3>
                 </div>
 
-                <div style="display:flex;flex-direction:column;divide-y:1px solid var(--color-border);">
+                <div>
                     @foreach($category->criteria as $criterion)
-                        <div style="padding:20px;border-bottom:1px solid var(--color-border);">
-                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
-                                <h3 style="font-size:13px;font-weight:700;text-transform:uppercase;color:var(--color-text);letter-spacing:0.04em;">
+                        <div style="padding:20px 24px;border-bottom:1px solid var(--color-border);">
+                            <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;gap:12px;">
+                                <h4 style="font-size:14px;font-weight:500;color:var(--color-text);">
                                     {{ $criterion->number }}. {{ $criterion->name }}
-                                </h3>
-                                <button wire:click="openCreateModal({{ $criterion->id }})" class="btn btn-ghost btn-sm" style="color:var(--color-primary);font-weight:600;">
-                                    + Tambah Indikator
+                                </h4>
+                                <button type="button" wire:click="openCreateModal({{ $criterion->id }})" class="btn btn-ghost btn-sm" style="color:var(--color-primary);">
+                                    + Tambah indikator
                                 </button>
                             </div>
 
                             <ul style="list-style:none;padding:0;margin:0;display:flex;flex-direction:column;gap:8px;">
                                 @forelse($criterion->indicators as $indicator)
-                                    <li class="list-item" style="padding:10px 14px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg);display:flex;align-items:center;justify-content:space-between;">
+                                    <li style="padding:10px 14px;border:1px solid var(--color-border);border-radius:var(--radius-md);background:var(--color-bg);display:flex;align-items:center;justify-content:space-between;gap:12px;">
                                         <div style="display:flex;align-items:flex-start;gap:8px;font-size:13px;">
-                                            <strong style="color:var(--color-text);">{{ $indicator->letter }}.</strong>
+                                            <span class="mono" style="font-weight:500;color:var(--color-neutral);">{{ $indicator->letter }}.</span>
                                             <span style="color:var(--color-text);">{{ $indicator->statement }}</span>
                                         </div>
-                                        <div style="display:flex;align-items:center;gap:8px;flex-shrink:0;">
-                                            <button wire:click="openEditModal({{ $indicator->id }})" class="btn btn-ghost btn-sm" style="padding:2px 8px;height:auto;">
+                                        <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                                            <button type="button" wire:click="openEditModal({{ $indicator->id }})" class="btn btn-ghost btn-sm">
                                                 Edit
                                             </button>
-                                            <button wire:click="deleteIndicator({{ $indicator->id }})" wire:confirm="Yakin ingin menghapus indikator ini?" class="btn btn-ghost btn-sm" style="color:var(--color-error);padding:2px 8px;height:auto;">
+                                            <button type="button" wire:click="deleteIndicator({{ $indicator->id }})" wire:confirm="Yakin ingin menghapus indikator ini?" class="btn btn-ghost btn-sm" style="color:var(--color-error);">
                                                 Hapus
                                             </button>
                                         </div>
                                     </li>
                                 @empty
-                                    <li style="font-size:12px;color:var(--color-neutral);font-style:italic;">Belum ada indikator untuk kriteria ini.</li>
+                                    <li style="font-size:13px;color:var(--color-neutral);">Belum ada indikator untuk kriteria ini</li>
                                 @endforelse
                             </ul>
                         </div>
@@ -70,32 +68,37 @@
 
     {{-- Indicator Modal --}}
     @if($showIndicatorModal)
-        <div style="position:fixed;inset:0;z-index:99;background:rgba(0,0,0,0.5);display:flex;align-items:center;justify-content:center;padding:16px;">
-            <div class="card" style="max-width:480px;width:100%;padding:24px;box-shadow:var(--shadow-dropdown);">
-                <h3 style="font-size:16px;font-weight:700;margin-bottom:16px;">
-                    {{ $editingIndicatorId ? 'Edit Indikator' : 'Tambah Indikator Baru' }}
-                </h3>
+        <div class="modal-backdrop">
+            <div class="modal" style="max-width:480px;">
+                <div class="modal-header">
+                    <h3>{{ $editingIndicatorId ? 'Edit indikator' : 'Tambah indikator baru' }}</h3>
+                    <button type="button" wire:click="closeModal" class="btn btn-ghost btn-sm" aria-label="Tutup">
+                        <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M6 18 18 6M6 6l12 12" />
+                        </svg>
+                    </button>
+                </div>
 
-                <div style="display:flex;flex-direction:column;gap:14px;">
-                    <div class="form-group" style="margin:0;">
-                        <label class="form-label">Huruf Poin (e.g. a, b, c)</label>
-                        <input type="text" class="form-input" wire:model.defer="letter">
+                <div class="modal-body">
+                    <div class="form-group">
+                        <label class="form-label">Huruf poin (contoh: a, b, c)</label>
+                        <input type="text" class="form-input mono" wire:model.defer="letter">
                     </div>
 
-                    <div class="form-group" style="margin:0;">
-                        <label class="form-label">Pernyataan Indikator</label>
+                    <div class="form-group">
+                        <label class="form-label">Pernyataan indikator</label>
                         <textarea class="form-textarea" wire:model.defer="statement" rows="3"></textarea>
                     </div>
 
-                    <div class="form-group" style="margin:0;">
-                        <label class="form-label">Urutan Sort Order</label>
-                        <input type="number" class="form-input" wire:model.defer="sortOrder">
+                    <div class="form-group" style="margin-bottom:0;">
+                        <label class="form-label">Urutan</label>
+                        <input type="number" class="form-input tabular-nums" wire:model.defer="sortOrder">
                     </div>
                 </div>
 
-                <div style="display:flex;justify-content:flex-end;gap:10px;margin-top:20px;">
-                    <button wire:click="closeModal" class="btn btn-secondary btn-sm">Batal</button>
-                    <button wire:click="saveIndicator" class="btn btn-primary btn-sm">Simpan</button>
+                <div class="modal-footer">
+                    <button type="button" wire:click="closeModal" class="btn btn-secondary btn-md">Batal</button>
+                    <button type="button" wire:click="saveIndicator" class="btn btn-primary btn-md">Simpan</button>
                 </div>
             </div>
         </div>

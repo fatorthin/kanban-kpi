@@ -1,84 +1,110 @@
 <div>
-    <div class="flex flex-responsive items-center justify-between mb-6">
+    <div class="page-header">
         <div>
-            <h1 class="page-title">Dashboard</h1>
+            <h1 class="page-title">Dasbor</h1>
             <p class="text-secondary text-sm mt-1">
-                Welcome back, {{ auth()->user()->name }}.
                 @if(auth()->user()->isStaff())
-                    Here's your personal performance overview.
+                    Ringkasan kinerja dan progres tugas — {{ auth()->user()->name }}
                 @else
-                    Here's your team's workload overview.
+                    Ringkasan beban kerja dan progres tugas tim
                 @endif
             </p>
         </div>
+        <a href="{{ route('kanban') }}" wire:navigate class="btn btn-secondary btn-md">
+            <span>Buka Papan Kanban</span>
+        </a>
     </div>
 
     {{-- ============================================== Stats Grid --}}
-    <div class="stats-grid mb-6" style="margin-bottom:32px;">
+    <div class="stats-grid mb-6">
         <div class="stat-card">
-            <div class="stat-value" style="color:var(--color-primary);">{{ $stats['total'] }}</div>
-            <div class="stat-label">Total Tasks</div>
+            <div class="stat-label">
+                <span class="status-dot" style="background:var(--color-primary);"></span>
+                <span>Total tugas</span>
+            </div>
+            <div class="stat-value">{{ $stats['total'] }}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value" style="color:#C2410C;">{{ $stats['in_progress'] }}</div>
-            <div class="stat-label">In Progress</div>
+            <div class="stat-label">
+                <span class="status-dot" style="background:var(--color-warning);"></span>
+                <span>Dikerjakan</span>
+            </div>
+            <div class="stat-value">{{ $stats['in_progress'] }}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value" style="color:#92400E;">{{ $stats['review'] }}</div>
-            <div class="stat-label">In Review</div>
+            <div class="stat-label">
+                <span class="status-dot" style="background:var(--color-neutral);"></span>
+                <span>Dalam review</span>
+            </div>
+            <div class="stat-value">{{ $stats['review'] }}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value" style="color:var(--color-success);">{{ $stats['completed'] }}</div>
-            <div class="stat-label">Completed</div>
+            <div class="stat-label">
+                <span class="status-dot" style="background:var(--color-success);"></span>
+                <span>Selesai</span>
+            </div>
+            <div class="stat-value">{{ $stats['completed'] }}</div>
         </div>
         <div class="stat-card">
-            <div class="stat-value" style="color:var(--color-error);">{{ $stats['takeovers'] }}</div>
-            <div class="stat-label">Takeovers</div>
+            <div class="stat-label">
+                <span class="status-dot" style="background:var(--color-error);"></span>
+                <span>Ambil alih</span>
+            </div>
+            <div class="stat-value">{{ $stats['takeovers'] }}</div>
         </div>
     </div>
 
-    <div class="responsive-grid grid-cols-1 md:grid-cols-2 md:gap-6">
+    <div class="responsive-grid grid-cols-1 lg:grid-dashboard md:gap-6">
 
         {{-- ========================================= KPI Summary Card --}}
         <div class="card">
             <div class="card-header">
-                <h3 style="font-size:15px;font-weight:600;">KPI Summary</h3>
+                <h3>Ringkasan KPI</h3>
                 @if($latestReport)
-                    <span style="font-size:12px;color:var(--color-neutral);">
-                        {{ \Carbon\Carbon::createFromDate($latestReport->year, $latestReport->month)->format('M Y') }}
+                    <span class="ledger-tag">
+                        {{ \Carbon\Carbon::createFromDate($latestReport->year, $latestReport->month)->translatedFormat('M Y') }}
                     </span>
                 @endif
             </div>
             <div class="card-body">
                 @if($latestReport)
-                    <div style="margin-bottom:20px;text-align:center;">
-                        <div class="kpi-score-large">
-                            {{ number_format($latestReport->final_kpi_score, 1) }}
+                    <div style="padding-bottom:20px;margin-bottom:20px;border-bottom:1px solid var(--color-border);display:flex;align-items:baseline;justify-content:space-between;gap:12px;">
+                        <div>
+                            <div style="font-size:12px;color:var(--color-neutral);margin-bottom:4px;">Skor akhir (NAK)</div>
+                            <div class="kpi-score-large" style="color:var(--color-primary);">
+                                {{ number_format($latestReport->final_kpi_score, 1) }}
+                            </div>
                         </div>
-                        <div style="font-size:13px;color:var(--color-text-secondary);margin-top:4px;">NAK Score</div>
+                        <span class="ledger-tag">{{ number_format($latestReport->total_load_points) }} poin beban</span>
                     </div>
 
-                    @foreach(['productivity_score' => 'Productivity (S_prod)', 'quality_score' => 'Quality (S_qual)', 'timeliness_score' => 'Timeliness (S_time)'] as $key => $label)
-                    <div style="margin-bottom:12px;">
-                        <div style="display:flex;justify-content:space-between;font-size:12px;margin-bottom:4px;">
-                            <span style="color:var(--color-text-secondary);">{{ $label }}</span>
-                            <span style="font-weight:500;">{{ number_format($latestReport->$key, 1) }}</span>
-                        </div>
-                        <div class="kpi-bar-track">
-                            <div class="kpi-bar-fill" style="width:{{ min(100, $latestReport->$key) }}%"></div>
-                        </div>
+                    <div style="display:flex;flex-direction:column;gap:16px;">
+                        @foreach([
+                            'productivity_score' => 'Produktivitas (S_prod)',
+                            'quality_score'      => 'Kualitas (S_qual)',
+                            'timeliness_score'   => 'Ketepatan waktu (S_time)',
+                            'subjective_score'   => 'Penilaian subjektif (S_subj)',
+                        ] as $key => $label)
+                            <div>
+                                <div style="display:flex;justify-content:space-between;font-size:13px;margin-bottom:6px;">
+                                    <span style="color:var(--color-text-secondary);">{{ $label }}</span>
+                                    <span class="mono" style="font-weight:500;color:var(--color-text);">{{ number_format($latestReport->$key ?? 0, 1) }}</span>
+                                </div>
+                                <div class="kpi-bar-track">
+                                    <div class="kpi-bar-fill" style="width:{{ min(100, $latestReport->$key ?? 0) }}%"></div>
+                                </div>
+                            </div>
+                        @endforeach
                     </div>
-                    @endforeach
-
                 @else
-                    <div style="text-align:center;padding:40px 0;">
-                        <div style="width:56px;height:56px;border-radius:9999px;background:var(--color-bg);display:flex;align-items:center;justify-content:center;margin:0 auto 16px;">
-                            <svg style="width:24px;height:24px;color:var(--color-neutral);" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75Z"/>
+                    <div style="text-align:center;padding:36px 0;">
+                        <div style="width:44px;height:44px;border-radius:var(--radius-md);background:var(--color-surface-raised);border:1px solid var(--color-border);display:flex;align-items:center;justify-content:center;margin:0 auto 12px;">
+                            <svg style="width:18px;height:18px;color:var(--color-neutral);" fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M3 13.125C3 12.504 3.504 12 4.125 12h2.25c.621 0 1.125.504 1.125 1.125v6.75C7.5 20.496 6.996 21 6.375 21h-2.25A1.125 1.125 0 0 1 3 19.875v-6.75ZM9.75 8.625c0-.621.504-1.125 1.125-1.125h2.25c.621 0 1.125.504 1.125 1.125v11.25c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V8.625ZM16.5 4.125c0-.621.504-1.125 1.125-1.125h2.25C20.496 3 21 3.504 21 4.125v15.75c0 .621-.504 1.125-1.125 1.125h-2.25a1.125 1.125 0 0 1-1.125-1.125V4.125Z" />
                             </svg>
                         </div>
-                        <p style="font-size:14px;color:var(--color-text-secondary);font-weight:500;">No KPI report yet</p>
-                        <p style="font-size:12px;color:var(--color-neutral);margin-top:4px;">Check back later this month.</p>
+                        <p style="font-size:14px;color:var(--color-text-secondary);font-weight:500;">Belum ada laporan KPI</p>
+                        <p style="font-size:12px;color:var(--color-neutral);margin-top:4px;">Laporan bulanan akan terbit pada awal bulan berikutnya</p>
                     </div>
                 @endif
             </div>
@@ -87,31 +113,39 @@
         {{-- ========================================= Recent Tasks --}}
         <div class="card">
             <div class="card-header">
-                <h3 style="font-size:15px;font-weight:600;margin-right:auto;">Recent Tasks</h3>
-                <a href="{{ route('kanban') }}" wire:navigate class="btn btn-ghost btn-sm" style="padding:0 8px;white-space:nowrap;">View Board →</a>
+                <h3>Tugas terbaru</h3>
+                <a href="{{ route('kanban') }}" wire:navigate class="btn btn-ghost btn-sm">Lihat semua</a>
             </div>
-            <div class="card-body" style="padding:0;">
+            <div>
+                @php
+                    $badgeMap = [
+                        'New'         => ['badge-new', 'Baru'],
+                        'In_Progress' => ['badge-progress', 'Dikerjakan'],
+                        'Review'      => ['badge-review', 'Review'],
+                        'Revision'    => ['badge-revision', 'Revisi'],
+                        'Completed'   => ['badge-completed', 'Selesai'],
+                    ];
+                @endphp
                 @forelse($recentTasks as $task)
-                <div class="list-item {{ !$loop->last ? '' : 'border-0' }}">
-                    <div style="flex:1;min-width:0;">
-                        <div style="font-size:14px;font-weight:600;color:var(--color-text);line-height:1.4;">
-                            {{ $task->title }}
+                    @php [$badgeClass, $statusLabel] = $badgeMap[$task->status] ?? ['badge-review', str_replace('_', ' ', $task->status)]; @endphp
+                    <div class="list-item">
+                        <div style="flex:1;min-width:0;">
+                            <div style="font-size:14px;font-weight:500;color:var(--color-text);line-height:1.4;">
+                                {{ $task->title }}
+                            </div>
+                            <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px;">
+                                <span>{{ $task->client?->name ?? 'Internal' }}</span> · <span>{{ $task->pic?->name ?? '—' }}</span>
+                            </div>
                         </div>
-                        <div style="font-size:12px;color:var(--color-text-secondary);margin-top:2px;">
-                            <span style="color:var(--color-primary);font-weight:500;">{{ $task->client?->name ?? 'Internal' }}</span> · {{ $task->pic?->name ?? '—' }}
-                        </div>
+                        <span class="ledger-tag">{{ $task->difficulty_points }} pts</span>
+                        <span class="badge {{ $badgeClass }}" style="flex-shrink:0;">
+                            {{ $statusLabel }}
+                        </span>
                     </div>
-                    @php
-                        $badgeMap = ['New'=>'badge-new','In_Progress'=>'badge-progress','Review'=>'badge-review','Revision'=>'badge-revision','Completed'=>'badge-completed'];
-                    @endphp
-                    <span class="badge {{ $badgeMap[$task->status] ?? '' }}" style="flex-shrink:0;">
-                        {{ str_replace('_', ' ', $task->status) }}
-                    </span>
-                </div>
                 @empty
-                <div style="padding:32px;text-align:center;color:var(--color-neutral);font-size:14px;">
-                    No tasks found. Head to the Kanban board to get started.
-                </div>
+                    <div style="padding:40px 24px;text-align:center;color:var(--color-neutral);font-size:13px;">
+                        Belum ada tugas. Mulai dengan membuat tugas di papan Kanban
+                    </div>
                 @endforelse
             </div>
         </div>

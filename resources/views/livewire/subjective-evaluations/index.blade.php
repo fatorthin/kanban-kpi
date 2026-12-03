@@ -1,22 +1,28 @@
 <div>
     {{-- Header --}}
-    <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:24px;flex-wrap:wrap;gap:16px;">
+    <div class="page-header">
         <div>
-            <h1 class="page-title" style="font-size:24px;font-weight:700;letter-spacing:-0.03em;">Penilaian Subjektif Kinerja</h1>
-            <p class="text-secondary text-sm" style="color:var(--color-text-secondary);margin-top:4px;">
-                Evaluasi kompetensi dasar (Self Assessment & Penilaian Atasan) bulanan.
+            <h1 class="page-title">Penilaian subjektif kinerja</h1>
+            <p class="text-secondary text-sm mt-1">
+                Evaluasi kompetensi dasar bulanan (penilaian mandiri dan penilaian atasan)
             </p>
         </div>
 
-        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+        <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
             @if(auth()->user()->isDirector() || auth()->user()->isManager())
                 <a href="{{ route('subjective-evaluations.indicators') }}" wire:navigate class="btn btn-secondary btn-md">
-                    ⚙️ Master Indikator
+                    <svg fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M10.5 6h9.75M10.5 6a1.5 1.5 0 1 1-3 0m3 0a1.5 1.5 0 1 0-3 0M3.75 6H7.5m3 12h9.75m-9.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-3.75 0H7.5m9-6h3.75m-3.75 0a1.5 1.5 0 0 1-3 0m3 0a1.5 1.5 0 0 0-3 0m-9.75 0h9.75" />
+                    </svg>
+                    <span>Master indikator</span>
                 </a>
 
-                <button wire:click="generateSessions" wire:loading.attr="disabled" class="btn btn-primary btn-md">
-                    <span wire:loading.remove>🔄 Buka Sesi Bulan Ini</span>
-                    <span wire:loading>Processing...</span>
+                <button type="button" wire:click="generateSessions" wire:loading.attr="disabled" class="btn btn-primary btn-md">
+                    <svg wire:loading.remove fill="none" viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15" />
+                    </svg>
+                    <span wire:loading.remove>Buka sesi bulan ini</span>
+                    <span wire:loading>Memproses...</span>
                 </button>
             @endif
         </div>
@@ -24,113 +30,107 @@
 
     {{-- Flash Notifications --}}
     @if (session()->has('success'))
-        <div class="card" style="background:color-mix(in srgb, var(--color-success) 10%, transparent);border-color:var(--color-success);padding:14px 20px;margin-bottom:20px;color:var(--color-success);font-weight:500;">
-            ✓ {{ session('success') }}
-        </div>
+        <div class="alert alert-success"><span>{{ session('success') }}</span></div>
     @endif
     @if (session()->has('error'))
-        <div class="card" style="background:color-mix(in srgb, var(--color-error) 10%, transparent);border-color:var(--color-error);padding:14px 20px;margin-bottom:20px;color:var(--color-error);font-weight:500;">
-            ✕ {{ session('error') }}
-        </div>
+        <div class="alert alert-error"><span>{{ session('error') }}</span></div>
     @endif
 
     {{-- Filter Options --}}
-    <div class="card" style="padding:16px 20px;margin-bottom:24px;">
-        <div style="display:flex;gap:16px;align-items:flex-end;flex-wrap:wrap;">
-            <div>
-                <label class="form-label">Bulan</label>
-                <select class="form-select" wire:model.live="selectedMonth" style="width:auto;min-width:140px;">
-                    @foreach($months as $num => $name)
-                        <option value="{{ $num }}">{{ $name }}</option>
-                    @endforeach
-                </select>
-            </div>
+    <div class="flex-responsive" style="display:flex;gap:12px;margin-bottom:20px;flex-wrap:wrap;align-items:flex-end;">
+        <div class="w-full-mobile">
+            <label class="form-label">Bulan</label>
+            <select class="form-select w-full-mobile" wire:model.live="selectedMonth" style="width:auto;min-width:140px;">
+                @foreach($months as $num => $name)
+                    <option value="{{ $num }}">{{ $name }}</option>
+                @endforeach
+            </select>
+        </div>
 
-            <div>
-                <label class="form-label">Tahun</label>
-                <select class="form-select" wire:model.live="selectedYear" style="width:auto;min-width:100px;">
-                    @for($y = date('Y'); $y >= date('Y') - 2; $y--)
-                        <option value="{{ $y }}">{{ $y }}</option>
-                    @endfor
-                </select>
-            </div>
+        <div class="w-full-mobile">
+            <label class="form-label">Tahun</label>
+            <select class="form-select w-full-mobile" wire:model.live="selectedYear" style="width:auto;min-width:100px;">
+                @for($y = date('Y'); $y >= date('Y') - 2; $y--)
+                    <option value="{{ $y }}">{{ $y }}</option>
+                @endfor
+            </select>
+        </div>
 
-            <div style="flex:1;min-width:200px;">
-                <label class="form-label">Pencarian</label>
-                <input type="text" class="form-input" wire:model.live.debounce.300ms="search" placeholder="Cari nama staff...">
-            </div>
+        <div class="w-full-mobile" style="flex:1;min-width:220px;max-width:320px;">
+            <label class="form-label">Pencarian</label>
+            <input type="text" class="form-input w-full-mobile" wire:model.live.debounce.300ms="search" placeholder="Cari nama staf">
         </div>
     </div>
 
     {{-- Table Card --}}
-    <div class="card">
-        <div class="table-wrapper" style="border:none;border-radius:var(--radius-xl);">
+    <div class="card" style="overflow:hidden;">
+        <div class="table-wrapper" style="border:none;border-radius:0;">
             <table>
                 <thead>
                     <tr>
-                        <th style="padding:12px 16px;">PEGAWAI (STAFF)</th>
-                        <th style="padding:12px 16px;">PENILAI (ATASAN)</th>
-                        <th style="padding:12px 16px;text-align:center;">STATUS SELF ASSESSMENT</th>
-                        <th style="padding:12px 16px;text-align:center;">STATUS PENILAIAN ATASAN</th>
-                        <th style="padding:12px 16px;text-align:center;">RATA-RATA SELF</th>
-                        <th style="padding:12px 16px;text-align:center;">RATA-RATA ATASAN</th>
-                        <th style="padding:12px 16px;text-align:center;">SKOR AKHIR SUBJEKTIF</th>
-                        <th style="padding:12px 16px;text-align:right;">AKSI</th>
+                        <th>Pegawai</th>
+                        <th>Penilai</th>
+                        <th style="text-align:center;">Penilaian mandiri</th>
+                        <th style="text-align:center;">Penilaian atasan</th>
+                        <th style="text-align:center;">Rata-rata mandiri</th>
+                        <th style="text-align:center;">Rata-rata atasan</th>
+                        <th style="text-align:center;">Skor akhir</th>
+                        <th style="text-align:right;">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
                     @forelse($evaluations as $eval)
                         <tr>
-                            <td style="padding:14px 16px;">
-                                <strong style="font-size:14px;color:var(--color-text);display:block;">{{ $eval->user->name }}</strong>
-                                <span style="font-size:12px;color:var(--color-text-secondary);">{{ $eval->user->division->name ?? 'Tanpa Divisi' }}</span>
+                            <td>
+                                <div style="font-weight:500;color:var(--color-text);">{{ $eval->user->name }}</div>
+                                <div style="font-size:12px;color:var(--color-text-secondary);">{{ $eval->user->division->name ?? 'Tanpa divisi' }}</div>
                             </td>
-                            <td style="padding:14px 16px;color:var(--color-text-secondary);">
-                                {{ $eval->evaluator->name ?? 'Belum Ditentukan' }}
+                            <td style="color:var(--color-text-secondary);">
+                                {{ $eval->evaluator->name ?? 'Belum ditentukan' }}
                             </td>
-                            <td style="padding:14px 16px;text-align:center;">
+                            <td style="text-align:center;">
                                 @if($eval->self_status === 'Submitted')
-                                    <span class="badge badge-completed">Sudah Selesai</span>
+                                    <span class="badge badge-completed">Selesai</span>
                                 @else
-                                    <span class="badge badge-review">Draft / Belum</span>
+                                    <span class="badge badge-review">Draf</span>
                                 @endif
                             </td>
-                            <td style="padding:14px 16px;text-align:center;">
+                            <td style="text-align:center;">
                                 @if($eval->manager_status === 'Submitted')
-                                    <span class="badge badge-completed">Sudah Dinilai</span>
+                                    <span class="badge badge-completed">Selesai</span>
                                 @else
-                                    <span class="badge badge-review">Draft / Belum</span>
+                                    <span class="badge badge-review">Draf</span>
                                 @endif
                             </td>
-                            <td style="padding:14px 16px;text-align:center;font-weight:600;">
-                                {{ $eval->average_self_score ? number_format($eval->average_self_score, 2) : '-' }}
+                            <td style="text-align:center;">
+                                {{ $eval->average_self_score ? number_format($eval->average_self_score, 2) : '—' }}
                             </td>
-                            <td style="padding:14px 16px;text-align:center;font-weight:600;">
-                                {{ $eval->average_manager_score ? number_format($eval->average_manager_score, 2) : '-' }}
+                            <td style="text-align:center;">
+                                {{ $eval->average_manager_score ? number_format($eval->average_manager_score, 2) : '—' }}
                             </td>
-                            <td style="padding:14px 16px;text-align:center;">
-                                <strong style="font-size:15px;color:var(--color-primary);">
-                                    {{ $eval->final_subjective_score ? number_format($eval->final_subjective_score, 2) : '-' }}
-                                </strong>
+                            <td style="text-align:center;font-weight:600;color:var(--color-primary);">
+                                {{ $eval->final_subjective_score ? number_format($eval->final_subjective_score, 2) : '—' }}
                             </td>
-                            <td style="padding:14px 16px;text-align:right;">
-                                <a href="{{ route('subjective-evaluations.show', $eval->id) }}" wire:navigate class="btn btn-ghost btn-sm" style="color:var(--color-primary);font-weight:600;">
+                            <td style="text-align:right;">
+                                <a href="{{ route('subjective-evaluations.show', $eval->id) }}" wire:navigate class="btn btn-ghost btn-sm" style="color:var(--color-primary);">
                                     @if(auth()->id() === $eval->user_id && $eval->self_status !== 'Submitted')
-                                        Isi Self Assessment &rarr;
+                                        Isi mandiri
                                     @elseif((auth()->user()->isDirector() || auth()->id() === $eval->evaluator_id) && $eval->manager_status !== 'Submitted')
-                                        Isi Penilaian Atasan &rarr;
+                                        Nilai staf
                                     @else
-                                        Lihat Lembar Evaluasi &rarr;
+                                        Lihat lembar
                                     @endif
                                 </a>
                             </td>
                         </tr>
                     @empty
                         <tr>
-                            <td colspan="8" style="text-align:center;padding:48px;color:var(--color-text-secondary);">
-                                Belum ada sesi penilaian subjektif untuk periode {{ $selectedMonth }}/{{ $selectedYear }}.<br>
+                            <td colspan="8" style="text-align:center;padding:48px 24px;color:var(--color-text-secondary);">
+                                Belum ada sesi penilaian subjektif untuk periode {{ $selectedMonth }}/{{ $selectedYear }}.
                                 @if(auth()->user()->isDirector() || auth()->user()->isManager())
-                                    <span style="font-size:13px;margin-top:8px;display:inline-block;">Klik tombol <strong>"🔄 Buka Sesi Bulan Ini"</strong> di atas untuk memulai.</span>
+                                    <div style="font-size:12px;color:var(--color-neutral);margin-top:6px;">
+                                        Klik tombol Buka sesi bulan ini untuk memulai.
+                                    </div>
                                 @endif
                             </td>
                         </tr>
@@ -140,8 +140,8 @@
         </div>
 
         @if($evaluations->hasPages())
-            <div style="padding:16px 24px;border-top:1px solid var(--color-border);">
-                {{ $evaluations->links() }}
+            <div style="padding:0 24px 20px;">
+                {{ $evaluations->links('livewire.pagination-links') }}
             </div>
         @endif
     </div>
