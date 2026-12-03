@@ -315,36 +315,41 @@
 
         {{-- Chat input --}}
         <div class="slideover-footer" x-data="taskVoiceRecorder($wire)" wire:key="slideover-footer-{{ $task->id }}">
-            <div x-show="!recording && !uploading" style="display:flex;gap:8px;align-items:center;">
-                <input type="text" class="form-input" wire:model="newMessage"
-                       placeholder="Type a message..." id="chat-input-{{ $task->id }}"
-                       wire:keydown.enter.prevent="sendMessage">
-                <button type="button" class="btn btn-secondary btn-md" @click="startRecording()"
-                        id="btn-record-voice" title="Rekam Voice Note (maks. 3 menit)"
-                        style="padding:0 12px;flex-shrink:0;">
-                    <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
-                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
-                    </svg>
-                </button>
-                <button type="button" class="btn btn-primary btn-md" wire:click="sendMessage" id="btn-send-msg">Send</button>
-            </div>
-
-            <div x-show="recording" x-cloak style="display:none;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;border:1px solid color-mix(in srgb,var(--color-error) 35%,transparent);background:color-mix(in srgb,var(--color-error) 6%,transparent);border-radius:var(--radius-md);"
-                 :style="recording ? 'display:flex' : 'display:none'">
-                <div style="display:flex;align-items:center;gap:8px;min-width:0;">
-                    <span class="animate-pulse" style="width:10px;height:10px;border-radius:9999px;background:var(--color-error);flex-shrink:0;"></span>
-                    <span style="font-size:13px;font-weight:600;color:var(--color-error);font-variant-numeric:tabular-nums;"
-                          x-text="`Recording ${formatTime(seconds)} / ${formatTime(maxSeconds)}`"></span>
-                </div>
-                <div style="display:flex;gap:6px;flex-shrink:0;">
-                    <button type="button" class="btn btn-secondary btn-sm" @click="cancelRecording()" id="btn-cancel-voice">Batal</button>
-                    <button type="button" class="btn btn-primary btn-sm" @click="stopAndSend()" id="btn-send-voice">Kirim Suara</button>
+            <div x-show="!recording && !uploading">
+                <div class="chat-input-row" style="display:flex;align-items:center;gap:8px;">
+                    <input type="text" class="form-input" wire:model="newMessage"
+                           placeholder="Type a message..." id="chat-input-{{ $task->id }}"
+                           wire:keydown.enter.prevent="sendMessage"
+                           style="flex:1;min-width:0;height:38px;padding:8px 12px;">
+                    <button type="button" class="btn btn-secondary btn-md chat-voice-btn" @click="startRecording()"
+                            id="btn-record-voice" title="Rekam Voice Note (maks. 3 menit)"
+                            style="width:38px;height:38px;padding:0;flex-shrink:0;">
+                        <svg style="width:18px;height:18px;" fill="none" viewBox="0 0 24 24" stroke-width="1.8" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 18.75a6 6 0 0 0 6-6v-1.5m-6 7.5a6 6 0 0 1-6-6v-1.5m6 7.5v3.75m-3.75 0h7.5M12 15.75a3 3 0 0 1-3-3V4.5a3 3 0 1 1 6 0v8.25a3 3 0 0 1-3 3Z" />
+                        </svg>
+                    </button>
+                    <button type="button" class="btn btn-primary btn-md" wire:click="sendMessage" id="btn-send-msg" style="flex-shrink:0;">Send</button>
                 </div>
             </div>
 
-            <div x-show="uploading" x-cloak style="display:none;align-items:center;justify-content:center;gap:8px;padding:8px 12px;border:1px solid var(--color-border);background:var(--color-bg);border-radius:var(--radius-md);font-size:13px;color:var(--color-text-secondary);"
-                 :style="uploading ? 'display:flex' : 'display:none'">
-                <span>Mengunggah voice note...</span>
+            <div x-show="recording" x-cloak style="display:none;">
+                <div class="chat-recording-bar" style="display:flex;align-items:center;justify-content:space-between;gap:10px;padding:6px 10px;min-height:38px;border:1px solid color-mix(in srgb,var(--color-error) 35%,transparent);background:color-mix(in srgb,var(--color-error) 6%,transparent);border-radius:var(--radius-md);">
+                    <div style="display:flex;align-items:center;gap:8px;min-width:0;">
+                        <span class="animate-pulse" style="width:10px;height:10px;border-radius:9999px;background:var(--color-error);flex-shrink:0;"></span>
+                        <span style="font-size:13px;font-weight:600;color:var(--color-error);font-variant-numeric:tabular-nums;"
+                              x-text="`Recording ${formatTime(seconds)} / ${formatTime(maxSeconds)}`"></span>
+                    </div>
+                    <div style="display:flex;align-items:center;gap:6px;flex-shrink:0;">
+                        <button type="button" class="btn btn-secondary btn-sm" @click="cancelRecording()" id="btn-cancel-voice">Batal</button>
+                        <button type="button" class="btn btn-primary btn-sm" @click="stopAndSend()" id="btn-send-voice">Kirim Suara</button>
+                    </div>
+                </div>
+            </div>
+
+            <div x-show="uploading" x-cloak style="display:none;">
+                <div class="chat-uploading-bar" style="display:flex;align-items:center;justify-content:center;gap:8px;padding:8px 12px;min-height:38px;border:1px solid var(--color-border);background:var(--color-bg);border-radius:var(--radius-md);font-size:13px;color:var(--color-text-secondary);">
+                    <span>Mengunggah voice note...</span>
+                </div>
             </div>
 
             @error('voiceNote')
